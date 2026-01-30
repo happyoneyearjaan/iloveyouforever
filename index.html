@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Anniversary Connections</title>
+
+<style>
+/* ================= RESET ================= */
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body { font-family: Georgia, "Times New Roman", serif; background: url('background.jpg') no-repeat center center fixed; background-size: cover; background-color: #f9f9f9; min-height: 100vh; }
+
+/* ================= LAYOUT ================= */
+.wrapper { 
+    display: flex; 
+    justify-content: center; 
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px; 
+}
+.game-container { 
+    background: rgba(255,255,255,0.95); 
+    border-radius: 15px; 
+    padding: 35px 30px; /* Increased from 28px 24px */
+    max-width: 600px; 
+    width: 95%; 
+    margin: 0 auto; 
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2); 
+    text-align: center; 
+}
+
+/* ================= HEADER ================= */
+.header h1 { font-size: 1.8em; margin-bottom: 10px; text-transform: uppercase; }
+.header p { font-size: 1em; margin-bottom: 25px; text-transform: uppercase; }
+
+/* ================= MISTAKES ================= */
+.mistakes { margin-bottom: 22px; font-size: 0.95em; }
+.mistakes-dots { display:flex; justify-content:center; gap:8px; margin-top:8px; }
+.dot { width: 14px; height:14px; border-radius:50%; background:#ddd; }
+.dot.used { background:#e74c3c; }
+
+/* ================= SOLVED ================= */
+.solved-category { padding:14px; border-radius:8px; margin-bottom:12px; font-weight:bold; text-transform:uppercase; }
+.yellow { background:#f9f9a0; }
+.green { background:#a8e6a1; }
+.blue { background:#a0cfff; }
+.purple { background:#d0b3ff; }
+
+/* ================= GRID ================= */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px; /* Increased from 8px */
+    margin-bottom: 25px; /* Increased from 22px */
+    width: 100%;
+}
+
+/* ================= BUTTONS ================= */
+.word-button {
+    background: #fff;
+    border: 2px solid #000;
+    border-radius: 8px;
+    padding: 14px 8px; /* Increased from 8px 4px */
+    font-size: 0.75em; /* Slightly larger from 0.72em */
+    font-weight: bold;
+    text-transform: uppercase;
+    color: #000;
+    cursor: pointer;
+    word-break: break-word;
+    line-height: 1.2; /* Slightly more spacing */
+    transition: all 0.15s;
+    min-width: 0;
+    overflow-wrap: break-word;
+    min-height: 60px; /* Added minimum height for consistency */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.word-button:active { transform: scale(0.96); }
+.word-button:hover { background:#f0f0f0; }
+.word-button.selected { background:#000; color:#fff; border-color:#000; }
+
+/* ================= CONTROLS ================= */
+.controls { display:flex; gap:12px; justify-content:center; margin-bottom:20px; flex-wrap: wrap; }
+button { padding:8px 16px; font-size:0.75em; font-weight:bold; border:2px solid #000; border-radius:8px; cursor:pointer; background:#fff; text-transform:uppercase; transition: all 0.2s; }
+button:active { transform: scale(0.95); }
+.submit-btn:hover { background:#000; color:#fff; }
+.submit-btn:disabled { background:#ddd; border-color:#ddd; color:#999; cursor:not-allowed; }
+
+/* ================= MESSAGES ================= */
+.message { margin-top:12px; padding:12px; border-radius:8px; font-weight:bold; display:none; }
+.success { background:#d4edda; color:#155724; }
+.error { background:#f8d7da; color:#721c24; }
+
+/* ================= WIN MESSAGE ================= */
+.win-message { padding:28px; display:none; }
+.win-message.show { display:block; }
+.win-message h2 { font-size:1.5em; margin-bottom:12px; text-transform:uppercase; }
+
+/* ================= RESPONSIVE FIX ================= */
+@media (max-width: 600px) {
+    .word-button { 
+        font-size: 0.55em;
+        padding: 8px 4px; 
+        line-height: 1.2;
+        min-height: 50px; /* Smaller min-height for mobile */
+    }
+    .grid {
+        gap: 8px; /* Smaller gap on mobile */
+    }
+    .game-container {
+        padding: 25px 20px; /* Less padding on mobile */
+    }
+    .header h1 { font-size: 1.5em; }
+    .header p { font-size: 0.85em; }
+    .controls button { font-size: 0.65em; padding: 6px 12px; }
+}
+
+@media (max-width: 380px) {
+    .word-button { 
+        font-size: 0.5em;
+        padding: 6px 3px; 
+        min-height: 45px;
+    }
+    .header h1 { font-size: 1.3em; }
+    .header p { font-size: 0.75em; }
+    .controls button { font-size: 0.6em; padding: 5px 10px; }
+}
+</style>
+</head>
+
+<body>
+<div class="wrapper">
+<div class="game-container">
+
+<div class="header">
+    <h1>Happy One Year Jaanu!</h1>
+    <p>Create four groups of four</p>
+</div>
+
+<div class="mistakes">
+    <div>Mistakes Remaining: <span id="mistakes-count">4</span></div>
+    <div class="mistakes-dots">
+        <div class="dot" id="dot1"></div>
+        <div class="dot" id="dot2"></div>
+        <div class="dot" id="dot3"></div>
+        <div class="dot" id="dot4"></div>
+    </div>
+</div>
+
+<div id="solved-categories"></div>
+
+<div class="grid" id="grid"></div>
+
+<div class="controls">
+    <button onclick="shuffleWords()">Shuffle</button>
+    <button onclick="deselectAll()">Clear</button>
+    <button class="submit-btn" id="submit-btn" onclick="submitGuess()" disabled>Submit</button>
+</div>
+
+<div class="message" id="message"></div>
+
+<div class="win-message" id="win-message">
+    <h2>You Did It!</h2>
+    <p>Here's to many more years together. I love you ❤️</p>
+</div>
+
+</div>
+</div>
+
+<script>
+/* ================= DATA ================= */
+const categories = [
+    { name: "Most Memorable Mikel Stickers", color: "yellow", words: ["Milk baby","flip off","superman","gangster"] },
+    { name: "You're my...", color: "green", words: ["squishmellow","mikel","nomnom","jaan"] },
+    { name: "All Things Music", color: "blue", words: ["jam","🌍","Last FM","Djmikayu"] },
+    { name: "Night Time Cues", color: "purple", words: ["Goodnight World","Mimiland","yygírș","Shaba Khair"] }
+];
+
+let gameState = { words: [], selected: [], solved: [], mistakes:0, maxMistakes:4 };
+
+function initGame(){
+    gameState.words = categories.flatMap(cat => cat.words.map(word => ({word, category:cat.name, color:cat.color})));
+    shuffleWords();
+    renderGrid();
+}
+
+function shuffleWords(){
+    const remaining = gameState.words.filter(w => !gameState.solved.some(s => s.words.includes(w.word)));
+    for(let i=remaining.length-1;i>0;i--){
+        const j = Math.floor(Math.random()* (i+1));
+        [remaining[i], remaining[j]]=[remaining[j], remaining[i]];
+    }
+    gameState.words = [...gameState.words.filter(w=>gameState.solved.some(s=>s.words.includes(w.word))), ...remaining];
+    renderGrid();
+}
+
+function renderGrid(){
+    const grid=document.getElementById('grid');
+    grid.innerHTML='';
+    const remaining=gameState.words.filter(w=>!gameState.solved.some(s=>s.words.includes(w.word)));
+    remaining.forEach(item=>{
+        const button=document.createElement('button');
+        button.className='word-button';
+        button.textContent=item.word;
+        button.onclick=()=>toggleWord(item.word);
+        if(gameState.selected.includes(item.word)) button.classList.add('selected');
+        grid.appendChild(button);
+    });
+    updateSubmitButton();
+}
+
+function toggleWord(word){
+    const index=gameState.selected.indexOf(word);
+    if(index>-1) gameState.selected.splice(index,1);
+    else if(gameState.selected.length<4) gameState.selected.push(word);
+    renderGrid();
+}
+
+function deselectAll(){ gameState.selected=[]; renderGrid(); }
+
+function updateSubmitButton(){ document.getElementById('submit-btn').disabled=gameState.selected.length!==4; }
+
+function submitGuess(){
+    const selected=gameState.selected;
+    const categoryMatch=categories.find(cat=>selected.length===4 && selected.every(word=>cat.words.includes(word)));
+    const message=document.getElementById('message');
+
+    if(categoryMatch){
+        gameState.solved.push({name:categoryMatch.name, words:categoryMatch.words, color:categoryMatch.color});
+        gameState.selected=[];
+        showMessage(`Correct: ${categoryMatch.name}`,'success');
+        renderSolved();
+        renderGrid();
+        if(gameState.solved.length===categories.length){
+            setTimeout(()=>{
+                document.getElementById('grid').style.display='none';
+                document.querySelector('.controls').style.display='none';
+                document.getElementById('win-message').classList.add('show');
+            },500);
+        }
+    } else {
+        gameState.mistakes++;
+        updateMistakes();
+        showMessage('Uh oh, try again!','error');
+        gameState.selected=[];
+        renderGrid();
+        if(gameState.mistakes>=gameState.maxMistakes){
+            setTimeout(()=>{ alert('Out of tries! Refresh to try again.'); },100);
+        }
+    }
+}
+
+function renderSolved(){
+    const container=document.getElementById('solved-categories');
+    container.innerHTML='';
+    gameState.solved.forEach(category=>{
+        const div=document.createElement('div');
+        div.className=`solved-category ${category.color}`;
+        div.innerHTML=`<div class="category-title">${category.name}</div><div class="category-words">${category.words.join(', ')}</div>`;
+        container.appendChild(div);
+    });
+}
+
+function updateMistakes(){
+    document.getElementById('mistakes-count').textContent=gameState.maxMistakes-gameState.mistakes;
+    for(let i=1;i<=gameState.mistakes;i++) document.getElementById(`dot${i}`).classList.add('used');
+}
+
+function showMessage(text,type){
+    const message=document.getElementById('message');
+    message.className=`message ${type}`;
+    message.textContent=text;
+    message.style.display='block';
+    setTimeout(()=>{ message.style.display='none'; },1600);
+}
+
+initGame();
+</script>
+</body>
+</html>
